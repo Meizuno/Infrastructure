@@ -71,3 +71,8 @@ scrape_configs:
       - names: ["money-manager"]
         type: A
         port: 9000
+  - job_name: notes
+    dns_sd_configs:
+      - names: ["notes"]
+        type: A
+        port: 9000
