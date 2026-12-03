@@ -22,8 +22,16 @@ storage:
 # without it /data grows until Pyroscope's own last-resort disk guard (delete
 # when under 10 GiB free) kicks in, by which point Postgres is short of room
 # too.
+#
+# max_query_length is the third, and the one Grafana meets: how long a range
+# one query may cover. Pyroscope's default is 1d, so every dashboard range
+# past a day — "Last 7 days", "Last 30 days" — was refused outright ("the
+# query time range exceeds the limit"), and the flame graphs showed only an
+# error. max_query_lookback first cuts such a range to the last 72h; this lets
+# that whole window through, which is all there is to query anyway.
 limits:
   max_query_lookback: 72h
+  max_query_length: 72h
   compactor_blocks_retention_period: 72h
 
 analytics:
