@@ -133,7 +133,7 @@
           },
           "options": {
             "mode": "markdown",
-            "content": "## What this dashboard shows\n\nPick an app above. Everything here comes from the app itself: its own `/metrics` (port 9000, scraped every 30 s) and the profiles it pushes to Pyroscope. Rates are 5-minute averages; the stats and the table cover the whole selected time range and count every request from the container's start (`increase_pure`), so they are exact right after a deploy too.\n\n| Term | Meaning |\n|---|---|\n| **Duration** | Measured inside the app, from the request arriving to the **last byte** of the answer. A stream counts whole: English's session stream includes the model writing the exercises, a Forma assistant turn includes the model's reply. Traefik's latency on the overview adds the network in front. |\n| **route** | The declared route template, e.g. `/api/v1/shared/{public_id}/day`, or `/api/transactions/:id` in money-manager — never the real path, which can carry a credential. `static` is the built client's files, `unmatched` is anything no route matched (404s). money-manager renders pages on the server: `page` is one of them, and its 404s are pages too. The health check is not counted. |\n| **p50 / p95** | Line a route's requests up from fastest to slowest: p50 is the one in the middle (the typical request), p95 the one 95% of them beat (how bad the slow ones get). Estimated from histogram buckets (5, 10, 25, 50, 100, 250, 500 ms, 1, 2.5, 5, 10, 30, 60 s), so `17.5 ms` means *somewhere between 10 and 25 ms*. With only a few requests, p95 is simply the slowest. |\n| **Total time** | Requests × their average duration — exact, not estimated. The table is sorted by it: where the server's time went. |\n| **MCP tools** | forma and notes only — the apps with an `/api/mcp` endpoint; the row is empty for the others. Each tool call, by tool, timed from the call to its result inside the request (`POST /api/mcp` above is the whole request, all calls in it together). **outcome**: `ok`; `refused`, an error result the client can act on (a tool its token may not run, an argument that does not fit, a rule); `failed`, the tool crashed and the client got *Internal error*. A name that is no tool counts as `unknown`. |\n| **status** | A class: `2xx`, `3xx`, `4xx`, `5xx`. `none` means no response was ever started — an unhandled error on its way to a 500, or a client that left first. |\n| **CPU** | % of **one** core. Limits: english 0.5 core (50%), forma 2 cores (200%), money-manager 1 core (100%). |\n| **Memory** | Resident memory of the app's process (Python, or Node for money-manager). Every app is limited to 512 MiB; above it the container is OOM-killed. |\n| **instance** | One per container. During `docker rollout` two exist for a moment, so per-instance panels briefly show both. |\n\n## Logs\n\nThe app's own output, from every container it ran in during the range — a rollout's old container included. **Log level** and **Log search** above filter both panels; the search is plain text, any case.\n\n- **level** is Loki's `detected_level`. Forma's JSON lines carry their own; English's and uvicorn's text lines get it from their `ERROR:` / `WARNING:` prefix (Alloy reads it). `unknown` is a line with no level at all — in Forma mostly httpx's `HTTP Request: …`, and the text copy of a traceback whose JSON line is already under error.\n- An English traceback is **one** entry, under the `ERROR:` line that announced it. Forma logs a crash as one JSON line, `unhandled_error`, with the traceback in its `exception` field.\n- Click a line for its fields; **Show context** gives the lines around it.\n\n## Profiles (bottom row)\n\n- **CPU by function** — where CPU time went, summed over every request in the range. Only time **on** the CPU: a request awaiting Postgres or OpenAI is on no stack while it waits, so \"slow because waiting\" shows in Duration and not here. For money-manager (Node) it is the CPU time of wall-clock samples — the same thing, measured another way. Its `Non JS threads activity` is CPU spent on the process's other threads: Prisma's query engine, V8's garbage-collector and compiler helpers, Node's I/O pool.\n- **Memory allocated by function** — bytes allocated during the range: who churns memory. Python apps only — Node's heap profiler keeps no record of memory already freed.\n- **Memory in use by function** — sampled heap still held: who keeps memory. A leak grows here.\n- Click a frame to zoom. **Explore → Pyroscope** can diff two time ranges."
+            "content": "## What this dashboard shows\n\nPick an app above. Everything here comes from the app itself: its own `/metrics` (port 9000, scraped every 30 s) and the profiles it pushes to Pyroscope. Rates are 5-minute averages; the stats and the table cover the whole selected time range and count every request from the container's start (`increase_pure`), so they are exact right after a deploy too.\n\n| Term | Meaning |\n|---|---|\n| **Duration** | Measured inside the app, from the request arriving to the **last byte** of the answer. A stream counts whole: English's session stream includes the model writing the exercises, a Forma assistant turn includes the model's reply. Traefik's latency on the overview adds the network in front. |\n| **route** | The declared route template, e.g. `/api/v1/shared/{public_id}/day`, or `/api/transactions/:id` in money-manager — never the real path, which can carry a credential. `static` is the built client's files, `unmatched` is anything no route matched (404s). money-manager renders pages on the server: `page` is one of them, and its 404s are pages too. The health check is not counted. |\n| **p50 / p95** | Line a route's requests up from fastest to slowest: p50 is the one in the middle (the typical request), p95 the one 95% of them beat (how bad the slow ones get). Estimated from histogram buckets (5, 10, 25, 50, 100, 250, 500 ms, 1, 2.5, 5, 10, 30, 60 s), so `17.5 ms` means *somewhere between 10 and 25 ms*. With only a few requests, p95 is simply the slowest. |\n| **Total time** | Requests × their average duration — exact, not estimated. The table is sorted by it: where the server's time went. |\n| **MCP tools** | forma and notes only — the apps with an `/api/mcp` endpoint; the row is empty for the others. Each tool call, by tool, timed from the call to its result inside the request (`POST /api/mcp` above is the whole request, all calls in it together). **outcome**: `ok`; `refused`, an error result the client can act on (a tool its token may not run, an argument that does not fit, a rule); `failed`, the tool crashed and the client got *Internal error*. `busy` (notes only): an anonymous call that found no free slot in time. **caller** (notes only): `user`, a token or a session, or `anonymous`, a call with no token, which reads the PUBLIC notes and nothing else; the two panels under the table split them, and show anonymous requests turned away at the door (401/429). A name that is no tool counts as `unknown`. |\n| **status** | A class: `2xx`, `3xx`, `4xx`, `5xx`. `none` means no response was ever started — an unhandled error on its way to a 500, or a client that left first. |\n| **CPU** | % of **one** core. Limits: english 0.5 core (50%), forma 2 cores (200%), money-manager 1 core (100%). |\n| **Memory** | Resident memory of the app's process (Python, or Node for money-manager). Every app is limited to 512 MiB; above it the container is OOM-killed. |\n| **instance** | One per container. During `docker rollout` two exist for a moment, so per-instance panels briefly show both. |\n\n## Logs\n\nThe app's own output, from every container it ran in during the range — a rollout's old container included. **Log level** and **Log search** above filter both panels; the search is plain text, any case.\n\n- **level** is Loki's `detected_level`. Forma's JSON lines carry their own; English's and uvicorn's text lines get it from their `ERROR:` / `WARNING:` prefix (Alloy reads it). `unknown` is a line with no level at all — in Forma mostly httpx's `HTTP Request: …`, and the text copy of a traceback whose JSON line is already under error.\n- An English traceback is **one** entry, under the `ERROR:` line that announced it. Forma logs a crash as one JSON line, `unhandled_error`, with the traceback in its `exception` field.\n- Click a line for its fields; **Show context** gives the lines around it.\n\n## Profiles (bottom row)\n\n- **CPU by function** — where CPU time went, summed over every request in the range. Only time **on** the CPU: a request awaiting Postgres or OpenAI is on no stack while it waits, so \"slow because waiting\" shows in Duration and not here. For money-manager (Node) it is the CPU time of wall-clock samples — the same thing, measured another way. Its `Non JS threads activity` is CPU spent on the process's other threads: Prisma's query engine, V8's garbage-collector and compiler helpers, Node's I/O pool.\n- **Memory allocated by function** — bytes allocated during the range: who churns memory. Python apps only — Node's heap profiler keeps no record of memory already freed.\n- **Memory in use by function** — sampled heap still held: who keeps memory. A leak grows here.\n- Click a frame to zoom. **Explore → Pyroscope** can diff two time ranges."
           }
         }
       ]
@@ -1113,6 +1113,183 @@
       "description": "Each call made through /api/mcp, by the tool it ran: the POST /api/mcp route above is all of them together. Sorted by total time, as the routes are. Refused: an error result the client can act on — a tool its token may not run, an argument that does not fit, a rule. Failed: the tool crashed and the client got \"Internal error\"; its traceback is in the logs as mcp_tool_failed."
     },
     {
+      "type": "timeseries",
+      "title": "MCP calls by caller",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 51
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (caller) (label_replace(increase_pure(mcp_tool_duration_seconds_count{job=\"$app\"}[$__interval]), \"caller\", \"user\", \"caller\", \"\"))",
+          "legendFormat": "{{caller}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "anonymous"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "user"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Tool calls in each bar's interval, by who made them: user (an API token or a session) or anonymous (no token — Notes answers those with the reading tools, PUBLIC notes only). An app that does not tell them apart counts as user."
+    },
+    {
+      "type": "timeseries",
+      "title": "Anonymous MCP: outcomes and refusals",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 51
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (increase_pure(mcp_tool_duration_seconds_count{job=\"$app\",caller=\"anonymous\"}[$__interval]))",
+          "legendFormat": "call {{outcome}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase_pure(http_request_duration_seconds_count{job=\"$app\",route=~\".*/mcp\",status=\"4xx\"}[$__interval]))",
+          "legendFormat": "turned away at the door (401/429)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "call busy"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "turned away at the door (401/429)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "What anonymous calls came to: ok; refused (bad arguments, or a tool that needs a token); busy (no free slot within 10 s — the anonymous share of the database pool was full). Beside them, requests to /mcp refused before any tool ran: 429 is an address over its per-minute allowance, 401 a token that is not valid. Busy or 429 usually means somebody is hammering the endpoint."
+    },
+    {
       "type": "row",
       "title": "Process",
       "collapsed": false,
@@ -1120,7 +1297,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 51
+        "y": 60
       },
       "panels": []
     },
@@ -1135,7 +1312,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 52
+        "y": 61
       },
       "targets": [
         {
@@ -1186,7 +1363,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 52
+        "y": 61
       },
       "targets": [
         {
@@ -1234,7 +1411,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 60
+        "y": 69
       },
       "panels": []
     },
@@ -1249,7 +1426,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 61
+        "y": 70
       },
       "maxDataPoints": 150,
       "interval": "30s",
@@ -1401,7 +1578,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 68
+        "y": 77
       },
       "targets": [
         {
@@ -1435,7 +1612,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 82
+        "y": 91
       },
       "panels": []
     },
@@ -1450,7 +1627,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 83
+        "y": 92
       },
       "targets": [
         {
@@ -1478,7 +1655,7 @@
         "h": 14,
         "w": 12,
         "x": 0,
-        "y": 97
+        "y": 106
       },
       "targets": [
         {
@@ -1506,7 +1683,7 @@
         "h": 14,
         "w": 12,
         "x": 12,
-        "y": 97
+        "y": 106
       },
       "targets": [
         {
