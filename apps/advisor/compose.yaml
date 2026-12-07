@@ -1,0 +1,64 @@
+# Advisor — the financial advisor's private workbench (FastAPI + Vue in one
+# image), built as ghcr.io/meizuno/advisor and served at advisor.meizuno.com.
+#
+# It has NO sign-in of its own and no identities: Cloudflare Access on
+# advisor.meizuno.com is the only gate, so the hostname needs its Access
+# application (policy: the owner's address only) BEFORE it is added to the
+# tunnel — the same rule as grafana, traefik and code. Like every app here it
+# publishes no port; the tunnel is the only way in.
+#
+# It keeps no client records either: presentations hold numbers and a title,
+# and the name on a title slide never leaves the browser.
+#
+# Deployed by its own CI (Advisor repo, .github/workflows/deploy.yml):
+#
+#   docker compose pull advisor && docker rollout advisor
+#
+# Migrations run on boot. Assembled into the `meizuno` project via
+# compose.yaml (include:). Anchors are file-scoped in YAML, so the app
+# defaults are declared here too.
+
+x-app-defaults: &app-defaults
+  restart: unless-stopped
+  networks: [edge, internal]
+  stop_grace_period: 25s
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+# /health answers 503 once /tmp/drain exists (advisor/main.py), so Traefik
+# takes the old container out of the pool before rollout removes it.
+x-drain-hook: &drain-hook "docker-rollout.pre-stop-hook=touch /tmp/drain && sleep 10"
+
+services:
+  advisor:
+    <<: *app-defaults
+    image: ghcr.io/meizuno/advisor:latest
+    environment:
+      # The password is shared with Postgres role creation (postgres/init
+      # reads ADVISOR_DB_PASSWORD too), so it lives in the main .env. The
+      # image's HEALTHCHECK is what rollout waits on.
+      ADVISOR_DATABASE_URL: postgresql://advisor_user:${ADVISOR_DB_PASSWORD}@postgres:5432/advisor
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.advisor.rule=Host(`advisor.meizuno.com`)
+      - traefik.http.routers.advisor.entrypoints=web
+      - traefik.http.services.advisor.loadbalancer.server.port=8080
+      - traefik.http.services.advisor.loadbalancer.healthcheck.path=/health
+      - traefik.http.services.advisor.loadbalancer.healthcheck.interval=2s
+      - traefik.http.services.advisor.loadbalancer.healthcheck.timeout=2s
+      - *drain-hook
+    # One user, small JSON reads and writes; the slides, charts and the PDF and
+    # PowerPoint files are all made in the browser. One uvicorn worker sits
+    # well under 100 MB.
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
+networks:
+  edge:
+    name: meizuno_edge
+  internal:
+    name: meizuno_internal

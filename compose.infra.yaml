@@ -89,6 +89,7 @@ services:
       MONEY_DB_PASSWORD: ${MONEY_DB_PASSWORD}
       RECIPES_DB_PASSWORD: ${RECIPES_DB_PASSWORD}
       NOTES_DB_PASSWORD: ${NOTES_DB_PASSWORD}
+      ADVISOR_DB_PASSWORD: ${ADVISOR_DB_PASSWORD}
     volumes:
       # PG18 stores data at $PGDATA=/var/lib/postgresql/18/docker and declares
       # the VOLUME at /var/lib/postgresql — mount there, NOT at .../data.

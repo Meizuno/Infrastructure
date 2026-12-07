@@ -7,7 +7,8 @@
 # write, or drop another app's schema.
 #
 # For an EXISTING database (this script won't run), use
-# scripts/migrate-db-roles.sh to move off the old shared `web` role.
+# scripts/migrate-db-roles.sh to move off the old shared `web` role, and
+# scripts/create-app-db.sh to add an app that came later (advisor).
 #
 # Idempotent so it is safe to keep around.
 set -euo pipefail
@@ -47,3 +48,4 @@ create_app notes          notes_user   "${NOTES_DB_PASSWORD}"
 create_app forma          forma_user   "${FORMA_DB_PASSWORD}"
 create_app chat           chat_user     "${CHAT_DB_PASSWORD}"
 create_app english        english_user "${ENGLISH_DB_PASSWORD}"
+create_app advisor        advisor_user "${ADVISOR_DB_PASSWORD}"

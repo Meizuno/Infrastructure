@@ -18,6 +18,7 @@ name: meizuno
 #     forma            FastAPI + Vue, its own Google OAuth
 #     english          FastAPI + Vue, its own Google OAuth, calls OpenAI
 #     notes            FastAPI + Vue, its own Google OAuth, MCP for ai-chat
+#     advisor          FastAPI + Vue, no sign-in: Cloudflare Access only
 #
 #   Internet → Cloudflare edge → cloudflared (token) → traefik:80 → app (by Host)
 #                                                                  ↘ postgres (internal)
@@ -42,4 +43,5 @@ include:
   - apps/forma/compose.yaml
   - apps/english/compose.yaml
   - apps/notes/compose.yaml
+  - apps/advisor/compose.yaml
   - compose.monitoring.yaml
