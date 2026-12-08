@@ -10,6 +10,7 @@
 #   secrets.forma.enc.env     → apps/forma/forma.env       (forma; env_file)
 #   secrets.english.enc.env   → apps/english/english.env   (english; env_file)
 #   secrets.notes.enc.env     → apps/notes/notes.env       (notes; env_file)
+#   secrets.advisor.enc.env   → apps/advisor/advisor.env   (advisor; env_file)
 #
 # The encrypted files stay at the root; each plaintext one is written into its
 # app's folder, beside the compose file that loads it.
@@ -38,6 +39,7 @@ PAIRS=(
   "secrets.forma.enc.env:apps/forma/forma.env"
   "secrets.english.enc.env:apps/english/english.env"
   "secrets.notes.enc.env:apps/notes/notes.env"
+  "secrets.advisor.enc.env:apps/advisor/advisor.env"
   "secrets.monitoring.enc.env:monitoring.env"
 )
 AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"

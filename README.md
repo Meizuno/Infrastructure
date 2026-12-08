@@ -38,7 +38,7 @@ and Grafana watching all of it.
 | `forma` | `forma.meizuno.com` | FastAPI + Vue: food and body diary with an assistant; its own Google OAuth | `forma` |
 | `english` | `english.meizuno.com` | FastAPI + Vue: daily English practice over OpenAI; its own Google OAuth | `english` |
 | `notes` | `notes.meizuno.com` | FastAPI + Vue: Markdown vault with an MCP endpoint for ai-chat; its own Google OAuth | `notes` |
-| `advisor` | `advisor.meizuno.com` | FastAPI + Vue: presentations for client meetings; no sign-in, Cloudflare Access only, no client records | `advisor` |
+| `advisor` | `advisor.meizuno.com` | FastAPI + Vue: presentations for client meetings; its own Google OAuth with an in-app access list, no client records | `advisor` |
 | `sandbox` | — | Python runner for ai-chat's `run_code`, built from `apps/ai-chat/sandbox`, no network | — |
 
 **Infrastructure and monitoring** — single instances with fixed names, applied
@@ -175,10 +175,9 @@ service name:
 
 Put the tunnel token in `CLOUDFLARE_TUNNEL_TOKEN`.
 
-**Cloudflare Access** is the only gate in front of `grafana`, `traefik`,
-`code` and `advisor`: Grafana runs with anonymous admin and no login form, the
-Traefik dashboard has no auth, code-server runs `--auth none`, and Advisor has
-no sign-in at all. Each of those
+**Cloudflare Access** is the only gate in front of `grafana`, `traefik` and
+`code`: Grafana runs with anonymous admin and no login form, the Traefik
+dashboard has no auth, and code-server runs `--auth none`. Each of those
 hostnames needs an Access policy before it is added to the tunnel. Kuma has a
 login of its own.
 

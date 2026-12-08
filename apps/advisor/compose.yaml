@@ -1,11 +1,10 @@
 # Advisor — the financial advisor's private workbench (FastAPI + Vue in one
 # image), built as ghcr.io/meizuno/advisor and served at advisor.meizuno.com.
 #
-# It has NO sign-in of its own and no identities: Cloudflare Access on
-# advisor.meizuno.com is the only gate, so the hostname needs its Access
-# application (policy: the owner's address only) BEFORE it is added to the
-# tunnel — the same rule as grafana, traefik and code. Like every app here it
-# publishes no port; the tunnel is the only way in.
+# It signs people in itself, with its own Google OAuth client: the admin
+# (ADVISOR_ADMIN_EMAIL) and the addresses the admin adds in the app. That is
+# the only gate — no Cloudflare Access application in front. Like every app
+# here it publishes no port; the tunnel is the only way in.
 #
 # It keeps no client records either: presentations hold numbers and a title,
 # and the name on a title slide never leaves the browser.
@@ -39,6 +38,23 @@ services:
       # reads ADVISOR_DB_PASSWORD too), so it lives in the main .env. The
       # image's HEALTHCHECK is what rollout waits on.
       ADVISOR_DATABASE_URL: postgresql://advisor_user:${ADVISOR_DB_PASSWORD}@postgres:5432/advisor
+      # Google sends people back to {this}/api/auth/callback: register exactly
+      # that as the OAuth client's redirect URI.
+      ADVISOR_PUBLIC_URL: https://advisor.meizuno.com
+    # Its OWN secrets (admin address, Google OAuth client, session signing key)
+    # live in their OWN SOPS-managed file, apart from the shared stack secrets
+    # — the split forma, english and notes use. env_file injects them with
+    # their real names. Materialize it with `./scripts/secrets.sh decrypt`
+    # (see advisor.env.example).
+    #
+    # `required: false`, as for notes: a missing env_file makes compose refuse
+    # to PARSE the merged project, so every `docker compose` command for the
+    # whole stack would fail until it exists. A missing secret still fails
+    # loudly: the image refuses to start without the Google client, the admin
+    # address or a 32+ character session secret.
+    env_file:
+      - path: advisor.env
+        required: false
     labels:
       - traefik.enable=true
       - traefik.http.routers.advisor.rule=Host(`advisor.meizuno.com`)
